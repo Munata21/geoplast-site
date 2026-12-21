@@ -5,7 +5,7 @@ const multer = require('multer');
 const path = require('path');
 const fs = require('fs');
 const fetch = require('node-fetch');
-const { db, initDB } = require('./db');
+const { db, initDB, DB_PATH } = require('./db');
 
 // ── Email (Resend API или nodemailer/SMTP) ────────────────────────────────────
 let mailer = null;
@@ -162,8 +162,16 @@ async function sendOrderEmail(order, items) {
 const app = express();
 const PORT = process.env.PORT || 3000;
 
-const uploadsDir = path.join(__dirname, 'uploads');
-if (!fs.existsSync(uploadsDir)) fs.mkdirSync(uploadsDir, { recursive: true });
+// Uploaded images live next to the database (on the persistent disk when there is one)
+const legacyUploadsDir = path.join(__dirname, 'uploads');
+let uploadsDir = process.env.UPLOADS_DIR || path.join(path.dirname(DB_PATH), 'uploads');
+try {
+  if (!fs.existsSync(uploadsDir)) fs.mkdirSync(uploadsDir, { recursive: true });
+} catch (e) {
+  console.error('Uploads dir error, falling back:', e.message);
+  uploadsDir = legacyUploadsDir;
+  if (!fs.existsSync(uploadsDir)) fs.mkdirSync(uploadsDir, { recursive: true });
+}
 
 // Multer — product images
 const imgStorage = multer.diskStorage({
@@ -189,6 +197,7 @@ app.use(session({
 }));
 
 app.use('/uploads', express.static(uploadsDir));
+if (uploadsDir !== legacyUploadsDir) app.use('/uploads', express.static(legacyUploadsDir));
 app.use(express.static(path.join(__dirname, 'public')));
 
 const requireAdmin = (req, res, next) => {

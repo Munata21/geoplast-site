@@ -3,7 +3,12 @@
 const fs = require('fs');
 const path = require('path');
 
-const DB_PATH = process.env.DB_PATH || path.join(__dirname, 'geoplast.db');
+// Render persistent disk is mounted at /var/data. Use it automatically when present,
+// otherwise the database lives on the temporary filesystem and is wiped on every deploy/restart.
+const PERSISTENT_DIR = '/var/data';
+const DB_PATH = process.env.DB_PATH
+  || (fs.existsSync(PERSISTENT_DIR) ? path.join(PERSISTENT_DIR, 'geoplast.db') : path.join(__dirname, 'geoplast.db'));
+const SEED_FILE = path.join(__dirname, 'seed-data.json');
 let _db; // sql.js Database instance
 
 // ── Compatibility layer ───────────────────────────────────────────────────────
@@ -55,11 +60,14 @@ async function initDB() {
   const initSqlJs = require('sql.js');
   const SQL = await initSqlJs();
 
-  if (fs.existsSync(DB_PATH)) {
+  const dbExisted = fs.existsSync(DB_PATH);
+  if (dbExisted) {
     _db = new SQL.Database(fs.readFileSync(DB_PATH));
   } else {
     _db = new SQL.Database();
   }
+  const onDisk = DB_PATH.startsWith(PERSISTENT_DIR + '/');
+  console.log(`🗄  База: ${DB_PATH} | ${dbExisted ? 'заредена от файл' : 'НОВ ФАЙЛ'} | ${onDisk ? 'на постоянен диск' : '⚠️ НЕ е на постоянен диск — ще се изтрие при deploy/рестарт'}`);
 
   // Create tables
   _db.run(`
@@ -171,7 +179,32 @@ async function initDB() {
 
   // Seed products if empty
   const count = (_db.exec('SELECT COUNT(*) as c FROM products')[0]?.values[0][0]) || 0;
-  if (count === 0) {
+  const freshProducts = count === 0;
+  let seededFromFile = false;
+  if (freshProducts && fs.existsSync(SEED_FILE)) {
+    // Fill an empty database with the latest real product data (seed-data.json),
+    // keeping the same product/variation IDs so carts and orders still match.
+    const seed = JSON.parse(fs.readFileSync(SEED_FILE, 'utf8'));
+    for (const [k, v] of Object.entries(seed.settings || {})) {
+      _db.run('INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)', [k, v]);
+    }
+    for (const p of seed.products || []) {
+      _db.run(`INSERT INTO products (id, name, description, price, old_price, category, code, stock, unit, image, active, created_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, COALESCE(?, datetime('now')))`,
+        [p.id, p.name, p.description, p.price, p.old_price, p.category, p.code, p.stock, p.unit, p.image, p.active ?? 1, p.created_at || null]);
+      for (const v of p.variations || []) {
+        _db.run(`INSERT INTO product_variations (id, product_id, name, description, price_modifier, stock, active, sort_order, image)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          [v.id, p.id, v.name, v.description, v.price_modifier ?? 0, v.stock ?? 0, v.active ?? 1, v.sort_order ?? 0, v.image || null]);
+      }
+    }
+    // The data above is already correct — skip the old one-time fixes
+    for (const flag of ['migration_restore_vars_v1', 'migration_var_fix_v1', 'migration_fakol_r25_v1']) {
+      _db.run(`INSERT OR IGNORE INTO settings (key, value) VALUES (?, 'done')`, [flag]);
+    }
+    seededFromFile = true;
+    console.log(`🌱 Празна база — заредени ${(seed.products || []).length} продукта от seed-data.json`);
+  } else if (freshProducts) {
     const ins = [
       ['ДЮБЕЛИ ЗА  БЕТОН', '', 46.08, null, 'dubeli-izolacia', 'GP-TI-POL', 500, 'кутия', '/images/products/wp_1158.png'],
       ['ДЮБЕЛИ ЗА   ТУХЛА С ПЛАСТМАСОВ ПИРОН', '', 24.2, null, 'dubeli-izolacia', 'GP-BET-PER', 200, 'кутия', '/images/products/wp_1159.png'],
@@ -192,7 +225,8 @@ async function initDB() {
     }
   }
 
-  // Master product data — applied on EVERY startup so deploys never lose correct data
+  // Default product data — fills ONLY empty fields. It must never overwrite what the
+  // client has edited in the admin (this used to overwrite names/images/descriptions on every restart).
   // [code, name, image, description]
   const masterData = [
     ['GP-TI-POL',  'ДЮБЕЛИ ЗА  БЕТОН',
@@ -214,12 +248,16 @@ async function initDB() {
     ['GP-SNS-KL',  'Самонивелираща система за плочки с клин',                               '/images/products/wp_1751.jpg',  'Самонивелираща система с клин — бърз монтаж на плочки без неравности и хлабини.'],
   ];
   for (const [code, name, img, desc] of masterData) {
-    _db.run('UPDATE products SET name = ?, image = ?, description = ? WHERE code = ?', [name, img, desc, code]);
+    _db.run(`UPDATE products SET
+        name        = CASE WHEN name IS NULL OR TRIM(name) = '' THEN ? ELSE name END,
+        image       = CASE WHEN image IS NULL OR TRIM(image) = '' THEN ? ELSE image END,
+        description = CASE WHEN description IS NULL OR TRIM(description) = '' THEN ? ELSE description END
+      WHERE code = ?`, [name, img, desc, code]);
   }
 
-  // Seed product variations if none exist
+  // Seed product variations — only right after the old built-in product seed above
   const varCount = (_db.exec('SELECT COUNT(*) as c FROM product_variations')[0]?.values[0][0]) || 0;
-  if (varCount === 0) {
+  if (freshProducts && !seededFromFile && varCount === 0) {
     // [name, desc, sort_order, price_modifier]
     const insVar = (code, variations) => {
       const row = _db.exec(`SELECT id FROM products WHERE code = '${code}'`)[0];
@@ -292,7 +330,7 @@ async function initDB() {
     ]);
   }
 
-  // Ensure correct units per product code (explicit, safe to re-run)
+  // Default units per product code — fills ONLY an empty unit, never overwrites the admin's choice
   const unitMap = [
     ['GP-TI-POL', 'кутия'], ['GP-BET-PER', 'кутия'],
     ['GP-DV-MET', 'бр.'],   ['GP-DT-TER',  'кашон'],
@@ -303,7 +341,7 @@ async function initDB() {
     ['GP-SNS-KL', 'кашон'],
   ];
   for (const [code, unit] of unitMap) {
-    _db.run(`UPDATE products SET unit = '${unit}' WHERE code = '${code}'`);
+    _db.run(`UPDATE products SET unit = ? WHERE code = ? AND (unit IS NULL OR TRIM(unit) = '')`, [unit, code]);
   }
 
   // One-time: restore missing variations for GP-TI-POL, GP-BET-PER, GP-DV-MET
@@ -353,19 +391,24 @@ async function initDB() {
     _db.run(`INSERT OR IGNORE INTO settings (key, value) VALUES ('migration_var_fix_v1', 'done')`);
   }
 
-  // Migration: add R25 variation to GP-FA-KOL if only 2 exist
-  const fakolRow = _db.exec(`SELECT id FROM products WHERE code = 'GP-FA-KOL'`)[0];
-  if (fakolRow?.values?.length) {
-    const fakolId = fakolRow.values[0][0];
-    const fakolVars = (_db.exec(`SELECT COUNT(*) FROM product_variations WHERE product_id = ${fakolId}`)[0]?.values[0][0]) || 0;
-    if (fakolVars === 2) {
-      _db.run('INSERT INTO product_variations (product_id, name, description, sort_order, price_modifier) VALUES (?, ?, ?, ?, ?)',
-        [fakolId, 'R25', '1000 бр./кашон (пакети по 100 бр.)', 3, 0]);
+  // One-time: add R25 variation to GP-FA-KOL if only 2 exist (used to run on every startup
+  // and brought R25 back even after the client deleted it)
+  const r25Done = _db.exec(`SELECT value FROM settings WHERE key='migration_fakol_r25_v1'`);
+  if (!r25Done.length || !r25Done[0].values.length) {
+    const fakolRow = _db.exec(`SELECT id FROM products WHERE code = 'GP-FA-KOL'`)[0];
+    if (fakolRow?.values?.length) {
+      const fakolId = fakolRow.values[0][0];
+      const fakolVars = (_db.exec(`SELECT COUNT(*) FROM product_variations WHERE product_id = ${fakolId}`)[0]?.values[0][0]) || 0;
+      if (fakolVars === 2) {
+        _db.run('INSERT INTO product_variations (product_id, name, description, sort_order, price_modifier) VALUES (?, ?, ?, ?, ?)',
+          [fakolId, 'R25', '1000 бр./кашон (пакети по 100 бр.)', 3, 0]);
+      }
     }
+    _db.run(`INSERT OR IGNORE INTO settings (key, value) VALUES ('migration_fakol_r25_v1', 'done')`);
   }
 
   save();
   console.log('✅ База данни инициализирана');
 }
 
-module.exports = { db, initDB };
+module.exports = { db, initDB, DB_PATH };

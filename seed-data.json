@@ -1,0 +1,528 @@
+{
+ "_note": "Начални данни: копие на продуктите от живия сайт към 2026-12-21. Ползват се САМО ако базата е празна.",
+ "settings": {
+  "logo": "/images/geoplast_logo.png",
+  "phone1": "0887 77 89 92",
+  "email": "geoplast.v.eood@gmail.com",
+  "address": "Варна, ЗПЗ, България",
+  "popup_title": "10% отстъпка за нови клиенти!",
+  "popup_text": "Абонирайте се и получете 10% отстъпка от първата поръчка.",
+  "announcement": "🚚 Безплатна доставка в цялата страна | ✅ Сертифицирани продукти | 🏭 Директно от производителя | 📞 0887 77 89 92"
+ },
+ "products": [
+  {
+   "id": 1,
+   "name": "ДЮБЕЛИ ЗА  БЕТОН",
+   "description": "Пластмасовите дюбели за топлоизолация са предназначени за механично закрепване на топлоизолационни плоскости от експандиран и екструдиран пенополистирол. В зависимост от вида на основата, в която ще бъдат монтирани, дюбелите за топлоизолация се разделят основно на два вида – дюбели за тухла – с пластмасов пирон и дюбели за бетон.\r\nДюбелите за бетон служат за допълнително захващане на топлоизолационни плоскости към бетонни, стоманобетонни и други монолитни основи. Основата трябва да бъде предварително подготвена като за целта се пробиват дупки, в които след това се набиват дюбелите. Препоръчва се дюбелиране с не по-малко от 3 дюбела на лист.\r\nДължината на дюбелите, които ще се използват, се определя от дебелината на топлоизолационния слой. ",
+   "price": 46.08,
+   "old_price": null,
+   "category": "dubeli-izolacia",
+   "code": "GP-TI-POL",
+   "stock": 500,
+   "unit": "кутия",
+   "image": "/images/products/wp_1158.png",
+   "active": 1,
+   "created_at": "2026-12-11 12:59:51",
+   "variations": [
+    {
+     "id": 1,
+     "name": "8х50мм",
+     "description": "2000 бр./кашон (пакети по 100 бр.)",
+     "price_modifier": 7.6,
+     "stock": 0,
+     "active": 1,
+     "sort_order": 1,
+     "image": null
+    },
+    {
+     "id": 2,
+     "name": "8х70мм",
+     "description": "1600 бр./кашон (пакети по 100 бр.)",
+     "price_modifier": -2,
+     "stock": 0,
+     "active": 1,
+     "sort_order": 2,
+     "image": null
+    },
+    {
+     "id": 3,
+     "name": "8х90мм",
+     "description": "1200 бр./кашон (пакети по 100 бр.)",
+     "price_modifier": -3.92,
+     "stock": 0,
+     "active": 1,
+     "sort_order": 3,
+     "image": null
+    },
+    {
+     "id": 4,
+     "name": "8х110мм",
+     "description": "1200 бр./кашон (пакети по 100 бр.)",
+     "price_modifier": 0.4,
+     "stock": 0,
+     "active": 1,
+     "sort_order": 4,
+     "image": null
+    },
+    {
+     "id": 5,
+     "name": "8х130мм",
+     "description": "1000 бр./кашон (пакети по 100 бр.)",
+     "price_modifier": -0.8,
+     "stock": 0,
+     "active": 1,
+     "sort_order": 5,
+     "image": null
+    },
+    {
+     "id": 6,
+     "name": "8х150мм",
+     "description": "1000 бр./кашон (пакети по 100 бр.)",
+     "price_modifier": 14.8,
+     "stock": 0,
+     "active": 1,
+     "sort_order": 6,
+     "image": null
+    }
+   ]
+  },
+  {
+   "id": 2,
+   "name": "ДЮБЕЛИ ЗА   ТУХЛА С ПЛАСТМАСОВ ПИРОН",
+   "description": "Пластмасовите дюбели за топлоизолация са предназначени за механично закрепване на топлоизолационни плоскости от експандиран и екструдиран пенополистирол. В зависимост от вида на основата, в която ще бъдат монтирани, дюбелите за топлоизолация се разделят основно на два вида дюбели за тухла – с пластмасов пирон и дюбели за бетон. Дюбелите с пирон служат за допълнително захващане на топлоизолационни плоскости към тухлени, газобетонни и други зидарии.\r\nДюбелирането на топлоизолацията започва с пробиването на дупки на точно определени места и съобразени с размерите на дюбелите. Те трябва да влязат в основата най-малко 5 см с цел да захванат максимално здраво към нея. Трябва да бъдат предвидени дюбели навсякъде, където се засичат три отделни листа от изолацията, както и в средата на всеки лист. Препоръчва се закрепване с не по-малко от 3 дюбела на лист, като дължината им се определя от дебелината на топлоизолационния слой.",
+   "price": 24.2,
+   "old_price": null,
+   "category": "dubeli-izolacia",
+   "code": "GP-BET-PER",
+   "stock": 200,
+   "unit": "кутия",
+   "image": "/images/products/wp_1159.png",
+   "active": 1,
+   "created_at": "2026-12-11 12:59:51",
+   "variations": [
+    {
+     "id": 7,
+     "name": "10х100мм",
+     "description": "1000 бр./кашон (пакети по 100 бр.)",
+     "price_modifier": 0,
+     "stock": 0,
+     "active": 1,
+     "sort_order": 1,
+     "image": null
+    },
+    {
+     "id": 8,
+     "name": "10х120мм",
+     "description": "800 бр./кашон (пакети по 100 бр.)",
+     "price_modifier": 3.02,
+     "stock": 0,
+     "active": 1,
+     "sort_order": 2,
+     "image": null
+    },
+    {
+     "id": 9,
+     "name": "10х140мм",
+     "description": "600 бр./кашон (пакети по 100 бр.)",
+     "price_modifier": 16.12,
+     "stock": 0,
+     "active": 1,
+     "sort_order": 3,
+     "image": null
+    },
+    {
+     "id": 10,
+     "name": "10х160мм",
+     "description": "600 бр./кашон (пакети по 100 бр.)",
+     "price_modifier": 6.04,
+     "stock": 0,
+     "active": 1,
+     "sort_order": 4,
+     "image": null
+    },
+    {
+     "id": 11,
+     "name": "10х200мм",
+     "description": "400 бр./кашон (пакети по 100 бр.)",
+     "price_modifier": 31,
+     "stock": 0,
+     "active": 1,
+     "sort_order": 5,
+     "image": null
+    }
+   ]
+  },
+  {
+   "id": 3,
+   "name": "ДЮБЕЛИ ЗА ТУХЛА С ПОЛИАМИДЕН ПИРОН",
+   "description": "Качество, сертифицирано с CE и Европейска техническа оценка.\r\n\r\nУсъвършенствани изолационни дюбели с полиамиден пирон, подсилен със стъклени влакна.\r\n\r\nСпециално проектиран пирон с допълнителна вдлъбнатина в края. Тази форма осигурява най-висока устойчивост на издърпване, а при твърди основи пиронът леко се компресира, за да намали триенето, като напълно елиминира проблема с напукването на пироните по време на монтаж.\r\n\r\nДвойни анкериращи зони: 30 mm и 70 mm.\r\n\r\nОптимизиран дизайн на анкериращата зона, осигуряващ висока носимоспособност (до 1,5 kN).\r\n\r\nВисока твърдост на диска (1,0 kN/mm) и здравина (2,60 kN).\r\n\r\nПодходящ за приложения при термомодернизация на сгради.\r\n\r\nСъвместим с допълнителни притискателни шайби (TDW)",
+   "price": 16.65,
+   "old_price": null,
+   "category": "dubeli-izolacia",
+   "code": "GP-DV-MET",
+   "stock": 500,
+   "unit": "бр.",
+   "image": "/images/products/wp_1777.jpeg",
+   "active": 1,
+   "created_at": "2026-12-11 12:59:51",
+   "variations": [
+    {
+     "id": 29,
+     "name": "10х180",
+     "description": "100бр./кашон",
+     "price_modifier": 0,
+     "stock": 0,
+     "active": 1,
+     "sort_order": 1,
+     "image": null
+    },
+    {
+     "id": 30,
+     "name": "10х200",
+     "description": "100бр./кашон",
+     "price_modifier": 2.55,
+     "stock": 0,
+     "active": 1,
+     "sort_order": 2,
+     "image": null
+    },
+    {
+     "id": 31,
+     "name": "10х220",
+     "description": "100бр./кашон",
+     "price_modifier": 4.95,
+     "stock": 0,
+     "active": 1,
+     "sort_order": 3,
+     "image": null
+    },
+    {
+     "id": 32,
+     "name": "10х240",
+     "description": "100бр./кашон",
+     "price_modifier": 8.85,
+     "stock": 0,
+     "active": 1,
+     "sort_order": 4,
+     "image": null
+    },
+    {
+     "id": 33,
+     "name": "10х260",
+     "description": "100бр./кашон",
+     "price_modifier": 13.35,
+     "stock": 0,
+     "active": 1,
+     "sort_order": 5,
+     "image": null
+    }
+   ]
+  },
+  {
+   "id": 4,
+   "name": "ДЮБЕЛИ ЗА БЕТОН С ПОЛИАМИД ЗА ВИСОКИ НАТОВАРВАНИЯ",
+   "description": "Специално проектиран дюбел, за да издържа на високи натоварвания.\r\nС подсилено тяло и широка периферия на шапката за фиксиране на топлоизолационни плочи от EPS и XPS при монтаж върху бетонни повърхности.",
+   "price": 93.31,
+   "old_price": null,
+   "category": "dubeli-izolacia",
+   "code": "GP-DT-TER",
+   "stock": 500,
+   "unit": "бр.",
+   "image": "/images/products/wp_1775.png",
+   "active": 1,
+   "created_at": "2026-12-11 12:59:51",
+   "variations": [
+    {
+     "id": 34,
+     "name": "10х170",
+     "description": "600бр./кашон",
+     "price_modifier": 0.6,
+     "stock": 0,
+     "active": 1,
+     "sort_order": 1,
+     "image": null
+    },
+    {
+     "id": 35,
+     "name": "10х190",
+     "description": "600бр./кашон",
+     "price_modifier": 18.15,
+     "stock": 0,
+     "active": 1,
+     "sort_order": 2,
+     "image": null
+    }
+   ]
+  },
+  {
+   "id": 5,
+   "name": "ДЮБЕЛИ ЗА ВАТА С МЕТАЛЕН ПИРОН",
+   "description": "Дюбел за топлоизолация с метален пирон и механични нокти който се използва в случаите, когато стената на фасадата е с по-слаба носеща способност. Този вид дюбел се използва главно при неравни и некачествени повърхности, където няма нанесена мазилка, така че да може да се постигне качествено полагане на топлоизолация.\r\nВисококачествен дюбел с механични нокти и метален пирон за фиксиране на топлоизолационни плочи от EPS, XPS и Каменна вата към всички видове основи: бетон, газобетон, плътни тухли и перфорирани тухли\r\nСпециално разработен дюбел с метален пирон с прекъснат термомост, който служи за спиране на проникването на студа през металният дюбел към вътрешноста на стената.",
+   "price": 41.23,
+   "old_price": null,
+   "category": "dubeli-izolacia",
+   "code": "GP-DB-TER",
+   "stock": 500,
+   "unit": "бр.",
+   "image": "/images/products/wp_1759.png",
+   "active": 1,
+   "created_at": "2026-12-11 12:59:51",
+   "variations": [
+    {
+     "id": 36,
+     "name": "85х8х120",
+     "description": "250бр./кашон",
+     "price_modifier": 21.77,
+     "stock": 0,
+     "active": 1,
+     "sort_order": 1,
+     "image": null
+    },
+    {
+     "id": 37,
+     "name": "85х8х140",
+     "description": "250бр./кашон",
+     "price_modifier": 23.27,
+     "stock": 0,
+     "active": 1,
+     "sort_order": 2,
+     "image": null
+    },
+    {
+     "id": 38,
+     "name": "85х8х160",
+     "description": "250бр./кашон",
+     "price_modifier": 24.77,
+     "stock": 0,
+     "active": 1,
+     "sort_order": 3,
+     "image": null
+    },
+    {
+     "id": 39,
+     "name": "60х8х175",
+     "description": "250бр./кашон",
+     "price_modifier": 27.77,
+     "stock": 0,
+     "active": 1,
+     "sort_order": 4,
+     "image": null
+    }
+   ]
+  },
+  {
+   "id": 6,
+   "name": "Дюбел за кабелни връзки",
+   "description": "За монтаж и закрепване на кабели и проводници към стени и тавани.",
+   "price": 49.05,
+   "old_price": null,
+   "category": "dubeli-kabelni",
+   "code": "GP-DKV-PVC",
+   "stock": 400,
+   "unit": "кашон",
+   "image": "/images/products/wp_865.jpg",
+   "active": 1,
+   "created_at": "2026-12-11 12:59:51",
+   "variations": [
+    {
+     "id": 19,
+     "name": "8×40мм",
+     "description": "15 т./кашон (пакети по 100 бр.)",
+     "price_modifier": 0,
+     "stock": 0,
+     "active": 1,
+     "sort_order": 1,
+     "image": null
+    }
+   ]
+  },
+  {
+   "id": 7,
+   "name": "Фиксатор за арматура – колонен",
+   "description": "За захващане на различни видове арматура.",
+   "price": 32.52,
+   "old_price": null,
+   "category": "fiksatori-armatura",
+   "code": "GP-FA-KOL",
+   "stock": 299,
+   "unit": "кашон",
+   "image": "/images/products/wp_870.jpg",
+   "active": 1,
+   "created_at": "2026-12-11 12:59:51",
+   "variations": [
+    {
+     "id": 20,
+     "name": "R15",
+     "description": "1000 бр./кашон (пакети по 100 бр.)",
+     "price_modifier": 0,
+     "stock": 0,
+     "active": 1,
+     "sort_order": 1,
+     "image": null
+    },
+    {
+     "id": 21,
+     "name": "R20",
+     "description": "1000 бр./кашон (пакети по 100 бр.)",
+     "price_modifier": 0,
+     "stock": 0,
+     "active": 1,
+     "sort_order": 2,
+     "image": null
+    },
+    {
+     "id": 22,
+     "name": "R25",
+     "description": "1000 бр./кашон (пакети по 100 бр.)",
+     "price_modifier": 0,
+     "stock": 0,
+     "active": 1,
+     "sort_order": 3,
+     "image": null
+    }
+   ]
+  },
+  {
+   "id": 8,
+   "name": "3D Ограничители за керамични изделия",
+   "description": "Триизмерен ограничител за прецизно нивелиране на керамични изделия.",
+   "price": 24.11,
+   "old_price": null,
+   "category": "ogranicheteli",
+   "code": "GP-3D-OGR",
+   "stock": 400,
+   "unit": "кашон",
+   "image": "/images/products/wp_1769.png",
+   "active": 1,
+   "created_at": "2026-12-11 12:59:51",
+   "variations": []
+  },
+  {
+   "id": 9,
+   "name": "Ограничители за керамични изделия",
+   "description": "За поддържане на равномерно разстояние между керамични плочки при полагане.",
+   "price": 17.79,
+   "old_price": null,
+   "category": "ogranicheteli",
+   "code": "GP-OGR-KER",
+   "stock": 600,
+   "unit": "кашон",
+   "image": "/images/products/wp_871.jpg",
+   "active": 1,
+   "created_at": "2026-12-11 12:59:51",
+   "variations": [
+    {
+     "id": 23,
+     "name": "2мм",
+     "description": "200 бр./пакет · 50 пакета/кашон",
+     "price_modifier": 0,
+     "stock": 0,
+     "active": 1,
+     "sort_order": 1,
+     "image": null
+    },
+    {
+     "id": 24,
+     "name": "3мм",
+     "description": "150 бр./пакет · 50 пакета/кашон",
+     "price_modifier": 0,
+     "stock": 0,
+     "active": 1,
+     "sort_order": 2,
+     "image": null
+    },
+    {
+     "id": 25,
+     "name": "4мм",
+     "description": "100 бр./пакет · 50 пакета/кашон",
+     "price_modifier": 0,
+     "stock": 0,
+     "active": 1,
+     "sort_order": 3,
+     "image": null
+    },
+    {
+     "id": 26,
+     "name": "5мм",
+     "description": "100 бр./пакет · 50 пакета/кашон",
+     "price_modifier": 0,
+     "stock": 0,
+     "active": 1,
+     "sort_order": 4,
+     "image": null
+    }
+   ]
+  },
+  {
+   "id": 10,
+   "name": "Клин за фуги",
+   "description": "За нивелиране и уравновесяване на плочки при монтаж. Многократно използваем.",
+   "price": 30.68,
+   "old_price": null,
+   "category": "klin-fugi",
+   "code": "GP-KF-STD",
+   "stock": 400,
+   "unit": "бр.",
+   "image": "/images/products/wp_1162.png",
+   "active": 1,
+   "created_at": "2026-12-11 12:59:51",
+   "variations": [
+    {
+     "id": 27,
+     "name": "6мм",
+     "description": "100 бр. · 50 пакета/кашон",
+     "price_modifier": 0,
+     "stock": 0,
+     "active": 1,
+     "sort_order": 1,
+     "image": null
+    }
+   ]
+  },
+  {
+   "id": 11,
+   "name": "Клещи за самонивелиращи системи",
+   "description": "Клещи за затягане на фиксиращите елементи на самонивелиращата система за плочки.",
+   "price": 10.23,
+   "old_price": null,
+   "category": "samoniveliraschi",
+   "code": "GP-KL-SNS",
+   "stock": 100,
+   "unit": "бр.",
+   "image": "/images/products/wp_1770.png",
+   "active": 1,
+   "created_at": "2026-12-11 12:59:51",
+   "variations": []
+  },
+  {
+   "id": 12,
+   "name": "Самонивелираща система за плочки – затягаща гайка с винт",
+   "description": "Самонивелираща система с гайка и винт — за перфектно ниво на подовата и стенна облицовка.",
+   "price": 20.71,
+   "old_price": null,
+   "category": "samoniveliraschi",
+   "code": "GP-SNS-GV",
+   "stock": 300,
+   "unit": "кашон",
+   "image": "/images/products/wp_1754.png",
+   "active": 1,
+   "created_at": "2026-12-11 12:59:51",
+   "variations": []
+  },
+  {
+   "id": 13,
+   "name": "Самонивелираща система за плочки с клин",
+   "description": "Самонивелираща система с клин — бърз монтаж на плочки без неравности и хлабини.",
+   "price": 13.75,
+   "old_price": null,
+   "category": "samoniveliraschi",
+   "code": "GP-SNS-KL",
+   "stock": 300,
+   "unit": "кашон",
+   "image": "/images/products/wp_1751.jpg",
+   "active": 1,
+   "created_at": "2026-12-11 12:59:51",
+   "variations": []
+  }
+ ]
+}
