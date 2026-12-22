@@ -125,23 +125,31 @@ async function loadProduct() {
     document.getElementById('breadcrumb-name').textContent = p.name;
 
     let currentProduct = p;
-    const badge = p.old_price ? `<div class="product-badge-lg">-${Math.round((1-p.price/p.old_price)*100)}%</div>` : '';
+    const pct = salePct(p);
+    const badge = pct ? `<div class="product-badge-lg">АКЦИЯ -${pct}%</div>`
+      : p.old_price ? `<div class="product-badge-lg">-${Math.round((1-p.price/p.old_price)*100)}%</div>` : '';
     const imgEl = p.image
       ? `<img src="${esc(p.image)}" alt="${esc(p.name)}" onclick="openImgModal('${esc(p.image)}','${esc(p.name)}')">`
       : `<span style="font-size:80px">${getCatEmoji(p.category)}</span>`;
-    const oldP = p.old_price ? `<span class="price-old-lg">${p.old_price.toFixed(2)} €</span>` : '';
+    let oldP = p.old_price ? `<span class="price-old-lg">${p.old_price.toFixed(2)} €</span>` : '';
     const hasVars = p.variations && p.variations.length > 0;
 
     let priceRangeText = '';
+    let oldRangeText = '';
     if (hasVars) {
       const varPrices = p.variations.map(v => p.price + (v.price_modifier || 0)).filter(px => px > 0);
       if (varPrices.length > 0) {
         const minP = Math.min(...varPrices);
         const maxP = Math.max(...varPrices);
-        priceRangeText = minP < maxP ? `от ${minP.toFixed(2)}€ до ${maxP.toFixed(2)}€` : '';
+        priceRangeText = minP < maxP ? `от ${salePrice(minP, pct).toFixed(2)}€ до ${salePrice(maxP, pct).toFixed(2)}€` : '';
+        if (pct && minP < maxP) oldRangeText = `${minP.toFixed(2)}€ – ${maxP.toFixed(2)}€`;
       }
     }
-    const priceDisplayText = priceRangeText || (p.price.toFixed(2) + ' €');
+    const priceDisplayText = priceRangeText || (salePrice(p.price, pct).toFixed(2) + ' €');
+    if (pct) {
+      const oldText = oldRangeText || (p.price.toFixed(2) + ' €');
+      oldP = `<span class="price-old-lg" id="prod-price-old" data-range="${esc(oldText)}">${oldText}</span>`;
+    }
     const unitNote = p.unit === 'бр.' ? 'Цена за брой · с ДДС' : p.unit === 'кутия' ? 'Цена за кутия · с ДДС' : 'Цена за кашон · с ДДС';
 
     const varHtml = hasVars ? `
@@ -165,7 +173,7 @@ async function loadProduct() {
           <div class="product-title">${esc(p.name)}</div>
           ${p.code ? `<div class="product-code-tag">Артикул: ${esc(p.code)}</div>` : ''}
           <div class="price-block">
-            <span class="price-main" id="prod-price-main" data-base="${p.price}" data-range="${esc(priceRangeText)}">${priceDisplayText}</span>
+            <span class="price-main" id="prod-price-main" data-base="${p.price}" data-sale="${pct}" data-range="${esc(priceRangeText)}">${priceDisplayText}</span>
             ${oldP}
           </div>
           <div class="unit-note">📦 ${unitNote}</div>
@@ -200,12 +208,15 @@ function onVarChange(basePrice) {
   const priceEl = document.getElementById('prod-price-main');
   const wrap = document.getElementById('main-img-wrap');
 
+  const pct = priceEl ? (parseFloat(priceEl.dataset.sale) || 0) : 0;
+  const oldEl = document.getElementById('prod-price-old');
   if (!opt.value) {
     if (noteEl) noteEl.textContent = '';
     if (priceEl) {
       const rangeText = priceEl.dataset.range;
-      priceEl.textContent = rangeText || (basePrice.toFixed(2) + ' €');
+      priceEl.textContent = rangeText || (salePrice(basePrice, pct).toFixed(2) + ' €');
     }
+    if (oldEl) oldEl.textContent = oldEl.dataset.range;
     if (wrap) {
       const orig = wrap.dataset.orig;
       const name = wrap.dataset.name;
@@ -219,7 +230,8 @@ function onVarChange(basePrice) {
   const desc = opt.dataset.desc || '';
   const finalPrice = Math.max(0, basePrice + mod);
   if (noteEl) noteEl.textContent = desc;
-  if (priceEl) priceEl.textContent = finalPrice.toFixed(2) + ' €';
+  if (priceEl) priceEl.textContent = salePrice(finalPrice, pct).toFixed(2) + ' €';
+  if (oldEl) oldEl.textContent = finalPrice.toFixed(2) + ' €';
 
   if (wrap) {
     const varImg = opt.dataset.image;

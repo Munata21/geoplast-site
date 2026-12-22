@@ -161,6 +161,26 @@ async function initDB() {
   // Add image column to product_variations if not already present (safe migration)
   try { _db.exec(`ALTER TABLE product_variations ADD COLUMN image TEXT`); } catch(e) {}
 
+  // Sale ("акция"): percent discount on the product and all its sizes (0 = no sale)
+  try { _db.exec(`ALTER TABLE products ADD COLUMN sale_percent REAL DEFAULT 0`); } catch(e) {}
+
+  // Visitor statistics (anonymous: visitor = daily hash, no cookies, no IPs stored)
+  _db.run(`
+    CREATE TABLE IF NOT EXISTS page_views (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      day TEXT NOT NULL,
+      ts TEXT NOT NULL,
+      visitor TEXT NOT NULL,
+      event TEXT NOT NULL DEFAULT 'view',
+      path TEXT,
+      product_id INTEGER,
+      source TEXT,
+      device TEXT
+    )
+  `);
+  _db.run(`CREATE INDEX IF NOT EXISTS idx_page_views_day ON page_views(day)`);
+  _db.run(`DELETE FROM page_views WHERE day < date('now', '-400 days')`);
+
   save();
 
   // Default settings
@@ -411,4 +431,18 @@ async function initDB() {
   console.log('✅ База данни инициализирана');
 }
 
-module.exports = { db, initDB, DB_PATH };
+// Insert many rows with a single save to disk (used for visitor statistics)
+function insertMany(sql, rows) {
+  if (!rows.length) return;
+  _db.run('BEGIN');
+  try {
+    for (const r of rows) _db.run(sql, r);
+    _db.run('COMMIT');
+  } catch (e) {
+    _db.run('ROLLBACK');
+    throw e;
+  }
+  save();
+}
+
+module.exports = { db, initDB, DB_PATH, insertMany };

@@ -118,6 +118,7 @@ tr:hover td{background:#fafafa}
       <div class="nav-section">Магазин</div>
       <a href="/admin/orders.html" class="nav-link"><span class="icon">📦</span> Поръчки</a>
       <a href="/admin/products.html" class="nav-link active"><span class="icon">🔩</span> Продукти</a>
+      <a href="/admin/stats.html" class="nav-link"><span class="icon">📈</span> Статистика</a>
       <div class="nav-section">Клиенти</div>
       <a href="/admin/inquiries.html" class="nav-link"><span class="icon">📬</span> Запитвания</a>
       <a href="/admin/subscribers.html" class="nav-link"><span class="icon">✉️</span> Абонати</a>
@@ -236,6 +237,13 @@ tr:hover td{background:#fafafa}
       </div>
       <div class="form-row">
         <div class="form-group">
+          <label>🏷 Акция (% намаление)</label>
+          <input type="number" id="f-sale" step="1" min="0" max="90" placeholder="напр. 10 — празно = без акция">
+          <div style="font-size:11px;color:#888;margin-top:4px">Намалява цената на продукта и на всички размери. Продуктите на акция излизат най-отпред в магазина.</div>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
           <label>Категория *</label>
           <select id="f-category">
             <option value="dubeli-izolacia">Дюбели за изолация</option>
@@ -260,6 +268,7 @@ tr:hover td{background:#fafafa}
           <label>Мерна единица</label>
           <select id="f-unit">
             <option value="бр.">бр.</option>
+            <option value="кашон">кашон</option>
             <option value="пак.">пак.</option>
             <option value="кг.">кг.</option>
             <option value="м.">м.</option>
@@ -386,7 +395,8 @@ function renderProducts(products) {
       <td>${thumb}</td>
       <td>
         <div style="font-weight:600;font-size:13px;line-height:1.3;max-width:220px">${esc(p.name)}</div>
-        ${p.old_price ? `<div style="font-size:11px;color:#e53e3e;margin-top:2px">-${Math.round((1-p.price/p.old_price)*100)}% отстъпка</div>` : ''}
+        ${p.sale_percent > 0 ? `<div style="display:inline-block;font-size:11px;font-weight:800;color:#fff;background:#e53e3e;border-radius:4px;padding:1px 6px;margin-top:4px">🏷 АКЦИЯ -${p.sale_percent}%</div>`
+          : p.old_price ? `<div style="font-size:11px;color:#e53e3e;margin-top:2px">-${Math.round((1-p.price/p.old_price)*100)}% отстъпка</div>` : ''}
       </td>
       <td style="font-size:12px">${catNames[p.category]||p.category}</td>
       <td style="font-family:monospace;font-size:12px;color:#666">${p.code||'—'}</td>
@@ -412,6 +422,7 @@ function openModal(id) {
   document.getElementById('f-desc').value = '';
   document.getElementById('f-price').value = '';
   document.getElementById('f-old-price').value = '';
+  document.getElementById('f-sale').value = '';
   document.getElementById('f-category').value = 'dubeli-izolacia';
   document.getElementById('f-code').value = '';
   document.getElementById('f-stock').value = '0';
@@ -434,10 +445,15 @@ async function editProduct(id) {
   document.getElementById('f-desc').value = p.description||'';
   document.getElementById('f-price').value = p.price;
   document.getElementById('f-old-price').value = p.old_price||'';
+  document.getElementById('f-sale').value = p.sale_percent > 0 ? p.sale_percent : '';
   document.getElementById('f-category').value = p.category;
   document.getElementById('f-code').value = p.code||'';
   document.getElementById('f-stock').value = p.stock||0;
-  document.getElementById('f-unit').value = p.unit||'бр.';
+  const unitSel = document.getElementById('f-unit');
+  const unitVal = p.unit || 'бр.';
+  // Never lose a unit that is not in the list (saving used to silently turn "кашон" into "бр.")
+  if (![...unitSel.options].some(o => o.value === unitVal)) unitSel.add(new Option(unitVal, unitVal));
+  unitSel.value = unitVal;
   if (p.image) {
     document.getElementById('img-preview').src = p.image;
     document.getElementById('img-preview').style.display = 'block';
@@ -481,6 +497,7 @@ async function saveProduct() {
   fd.append('description', document.getElementById('f-desc').value);
   fd.append('price', price);
   fd.append('old_price', document.getElementById('f-old-price').value);
+  fd.append('sale_percent', document.getElementById('f-sale').value);
   fd.append('category', document.getElementById('f-category').value);
   fd.append('code', document.getElementById('f-code').value);
   fd.append('stock', document.getElementById('f-stock').value||'0');

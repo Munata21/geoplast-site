@@ -5,7 +5,8 @@ const multer = require('multer');
 const path = require('path');
 const fs = require('fs');
 const fetch = require('node-fetch');
-const { db, initDB, DB_PATH } = require('./db');
+const { db, initDB, DB_PATH, insertMany } = require('./db');
+const crypto = require('crypto');
 
 // ── Email (Resend API или nodemailer/SMTP) ────────────────────────────────────
 let mailer = null;
@@ -253,7 +254,9 @@ app.get('/api/products', (req, res) => {
   const p = [];
   if (category && category !== 'all') { q += ' AND p.category = ?'; p.push(category); }
   if (search) { q += ' AND (p.name LIKE ? OR p.description LIKE ? OR p.code LIKE ?)'; p.push(`%${search}%`, `%${search}%`, `%${search}%`); }
-  q += ' ORDER BY p.created_at DESC LIMIT ? OFFSET ?';
+  // Products on sale come first, then the usual order
+  q += ` ORDER BY CASE WHEN COALESCE(p.sale_percent,0) > 0 OR (p.old_price IS NOT NULL AND p.old_price > p.price) THEN 0 ELSE 1 END,
+    p.created_at DESC, p.id ASC LIMIT ? OFFSET ?`;
   p.push(parseInt(limit), parseInt(offset));
   res.json(db.prepare(q).all(...p));
 });
@@ -297,29 +300,39 @@ app.post('/api/variations/:id/image', requireAdmin, upload.single('image'), (req
   res.json({ path: imgPath });
 });
 
+// Sale percent from the admin form: empty → fallback (keeps the current value on edit), clamped to 0–90
+function parseSalePercent(v, fallback) {
+  if (v === undefined || v === null) return fallback;
+  if (String(v).trim() === '') return 0;
+  const n = parseFloat(v);
+  if (!isFinite(n) || n <= 0) return 0;
+  return Math.min(90, Math.round(n * 10) / 10);
+}
+
 app.post('/api/products', requireAdmin, upload.single('image'), (req, res) => {
-  const { name, description, price, old_price, category, code, stock, unit } = req.body;
+  const { name, description, price, old_price, category, code, stock, unit, sale_percent } = req.body;
   const image = req.file ? `/uploads/${req.file.filename}` : null;
   const r = db.prepare(`
-    INSERT INTO products (name, description, price, old_price, category, code, stock, unit, image, active)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1)
+    INSERT INTO products (name, description, price, old_price, category, code, stock, unit, image, active, sale_percent)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?)
   `).run(name, description, parseFloat(price), old_price ? parseFloat(old_price) : null,
-    category, code, parseInt(stock) || 0, unit || 'бр.', image);
+    category, code, parseInt(stock) || 0, unit || 'бр.', image, parseSalePercent(sale_percent, 0));
   res.json({ id: r.lastInsertRowid });
 });
 
 app.put('/api/products/:id', requireAdmin, upload.single('image'), (req, res) => {
-  const { name, description, price, old_price, category, code, stock, unit, active } = req.body;
+  const { name, description, price, old_price, category, code, stock, unit, active, sale_percent } = req.body;
   const existing = db.prepare('SELECT * FROM products WHERE id = ?').get(req.params.id);
   if (!existing) return res.status(404).json({ error: 'Not found' });
+  const salePercent = parseSalePercent(sale_percent, existing.sale_percent || 0);
   const image = req.file ? `/uploads/${req.file.filename}` : existing.image;
   const newPrice = parseFloat(price);
   const oldPrice = parseFloat(existing.price);
   db.prepare(`
-    UPDATE products SET name=?, description=?, price=?, old_price=?, category=?, code=?, stock=?, unit=?, image=?, active=?, updated_at=CURRENT_TIMESTAMP WHERE id=?
+    UPDATE products SET name=?, description=?, price=?, old_price=?, category=?, code=?, stock=?, unit=?, image=?, active=?, sale_percent=?, updated_at=CURRENT_TIMESTAMP WHERE id=?
   `).run(name, description, newPrice, old_price ? parseFloat(old_price) : null,
     category, code, parseInt(stock) || 0, unit || 'бр.', image,
-    active !== undefined ? parseInt(active) : existing.active, req.params.id);
+    active !== undefined ? parseInt(active) : existing.active, salePercent, req.params.id);
   // When base price changes, keep absolute variation prices stable by adjusting modifiers
   if (newPrice !== oldPrice) {
     const variations = db.prepare('SELECT id, price_modifier FROM product_variations WHERE product_id = ?').all(req.params.id);
@@ -381,6 +394,7 @@ app.post('/api/orders', (req, res) => {
     customer_email: customer.email || '', customer_city: customer.city, customer_address: customer.address,
     payment_method: payment_method || 'cod', notes: notes || '', total };
   sendOrderEmail(orderRecord, items).catch(() => {});
+  recordStat(req, 'order', '/checkout.html', null);
 
   res.json({ ok: true, order_number: orderNum, order_id: orderId });
 });
@@ -460,6 +474,125 @@ app.get('/api/analytics', requireAdmin, (req, res) => {
     status_breakdown: db.prepare(`SELECT status, COUNT(*) as count FROM orders GROUP BY status`).all(),
     recent_orders: db.prepare(`SELECT id, order_number, customer_name, customer_city, total, status, created_at FROM orders ORDER BY created_at DESC LIMIT 10`).all()
   });
+});
+
+// ── VISITOR STATISTICS ──────────────────────────────────────────────────────
+// Anonymous: a visitor is a hash of (secret + day + IP + browser) that changes every day.
+// No cookies are set and no IP addresses are stored.
+const STATS_TZ = 'Europe/Sofia';
+const BOT_RE = /bot|crawl|spider|slurp|facebookexternalhit|embedly|preview|headless|lighthouse|pingdom|uptime|monitor|python|curl|wget|axios|node-fetch|go-http|java\//i;
+const statsDay = (d = new Date()) => d.toLocaleDateString('sv-SE', { timeZone: STATS_TZ });
+let statsSecret = null;
+let statsQueue = [];
+const statsPerVisitor = new Map(); // day|visitor → count (simple flood guard)
+
+function statsVisitor(req) {
+  if (!statsSecret) {
+    const row = db.prepare(`SELECT value FROM settings WHERE key='stats_secret'`).get();
+    statsSecret = row?.value;
+    if (!statsSecret) {
+      statsSecret = crypto.randomBytes(24).toString('hex');
+      db.prepare(`INSERT OR REPLACE INTO settings (key, value) VALUES ('stats_secret', ?)`).run(statsSecret);
+    }
+  }
+  const ip = String(req.headers['cf-connecting-ip'] || (req.headers['x-forwarded-for'] || '').split(',')[0] || req.ip || '').trim();
+  const ua = String(req.headers['user-agent'] || '');
+  return crypto.createHash('sha256').update(`${statsSecret}|${statsDay()}|${ip}|${ua}`).digest('hex').slice(0, 12);
+}
+
+function statsSource(ref, utm) {
+  const u = String(utm || '').toLowerCase();
+  const r = String(ref || '').toLowerCase();
+  if (/facebook|fb|instagram|ig|meta/.test(u) || /facebook\.|fb\.|instagram\.|l\.messenger/.test(r)) return 'Facebook / Instagram';
+  if (/google/.test(u) || /google\./.test(r)) return 'Google';
+  if (/viber/.test(u) || /viber/.test(r)) return 'Viber';
+  if (u) return u.slice(0, 40);
+  if (r) { try { return new URL(r).hostname.replace(/^www\./, '').slice(0, 40); } catch { return 'Друг сайт'; } }
+  return 'Директно';
+}
+
+function recordStat(req, event, path, productId, ref, utm) {
+  try {
+    const ua = String(req.headers['user-agent'] || '');
+    if (!ua || BOT_RE.test(ua) || req.session?.isAdmin) return;
+    const day = statsDay();
+    const visitor = statsVisitor(req);
+    const key = `${day}|${visitor}`;
+    const n = (statsPerVisitor.get(key) || 0) + 1;
+    statsPerVisitor.set(key, n);
+    if (n > 300) return;
+    const device = /Mobi|Android|iPhone|iPad/i.test(ua) ? 'Телефон' : 'Компютър';
+    const source = (event === 'view' && (n === 1 || ref || utm)) ? statsSource(ref, utm) : null;
+    statsQueue.push([day, new Date().toISOString(), visitor, event, String(path || '').slice(0, 120),
+      productId ? parseInt(productId) || null : null, source, device]);
+  } catch (e) { console.error('[STATS]', e.message); }
+}
+
+function flushStats() {
+  if (!statsQueue.length) return;
+  const rows = statsQueue; statsQueue = [];
+  try {
+    insertMany(`INSERT INTO page_views (day, ts, visitor, event, path, product_id, source, device) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`, rows);
+  } catch (e) { console.error('[STATS FLUSH]', e.message); }
+  const today = statsDay();
+  for (const k of statsPerVisitor.keys()) if (!k.startsWith(today)) statsPerVisitor.delete(k);
+}
+setInterval(flushStats, 30000);
+for (const sig of ['SIGTERM', 'SIGINT']) process.on(sig, () => { flushStats(); process.exit(0); });
+
+app.post('/api/track', (req, res) => {
+  const { event, path, product_id, ref, utm } = req.body || {};
+  const ev = ['view', 'add_to_cart'].includes(event) ? event : 'view';
+  recordStat(req, ev, path, product_id, ref, utm);
+  res.status(204).end();
+});
+
+app.get('/api/stats', requireAdmin, (req, res) => {
+  flushStats();
+  const days = Math.min(Math.max(parseInt(req.query.days) || 30, 1), 365);
+  const since = statsDay(new Date(Date.now() - (days - 1) * 86400000));
+  const day = /^\d{4}-\d{2}-\d{2}$/.test(req.query.day || '') ? req.query.day : statsDay();
+
+  const daily = db.prepare(`
+    SELECT day,
+      COUNT(DISTINCT visitor) AS visitors,
+      SUM(event='view') AS views,
+      SUM(event='view' AND product_id IS NOT NULL) AS product_views,
+      SUM(event='add_to_cart') AS add_to_cart,
+      SUM(event='order') AS orders
+    FROM page_views WHERE day >= ? GROUP BY day ORDER BY day`).all(since);
+
+  const products = db.prepare(`
+    SELECT pv.product_id, COALESCE(p.name, 'Изтрит продукт') AS name,
+      SUM(pv.event='view') AS views, COUNT(DISTINCT CASE WHEN pv.event='view' THEN pv.visitor END) AS visitors,
+      SUM(pv.event='add_to_cart') AS add_to_cart
+    FROM page_views pv LEFT JOIN products p ON p.id = pv.product_id
+    WHERE pv.day = ? AND pv.product_id IS NOT NULL
+    GROUP BY pv.product_id ORDER BY views DESC, add_to_cart DESC`).all(day);
+
+  const sources = db.prepare(`
+    SELECT source, COUNT(DISTINCT visitor) AS visitors FROM page_views
+    WHERE day = ? AND source IS NOT NULL GROUP BY source ORDER BY visitors DESC`).all(day);
+  const devices = db.prepare(`
+    SELECT device, COUNT(DISTINCT visitor) AS visitors FROM page_views
+    WHERE day = ? GROUP BY device ORDER BY visitors DESC`).all(day);
+
+  const rows = db.prepare(`
+    SELECT pv.visitor, pv.ts, pv.event, pv.path, pv.product_id, pv.source, pv.device, p.name AS product_name
+    FROM page_views pv LEFT JOIN products p ON p.id = pv.product_id
+    WHERE pv.day = ? ORDER BY pv.ts`).all(day);
+  const byVisitor = new Map();
+  for (const r of rows) {
+    if (!byVisitor.has(r.visitor)) byVisitor.set(r.visitor, { first: r.ts, last: r.ts, source: null, device: r.device, steps: [] });
+    const v = byVisitor.get(r.visitor);
+    v.last = r.ts;
+    if (!v.source && r.source) v.source = r.source;
+    v.steps.push({ ts: r.ts, event: r.event, path: r.path, product_id: r.product_id, product_name: r.product_name });
+  }
+  const visitors = [...byVisitor.values()].sort((a, b) => b.last.localeCompare(a.last)).slice(0, 300)
+    .map((v, i, arr) => ({ ...v, label: `Посетител ${arr.length - i}` }));
+
+  res.json({ day, days, daily, products, sources, devices, visitors, total_visitors: byVisitor.size });
 });
 
 // ── SHIPPING — SPEEDY ────────────────────────────────────────────────────────

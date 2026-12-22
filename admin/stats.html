@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="bg">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Статистика — Геопласт</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4/dist/chart.umd.min.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Segoe UI',system-ui,sans-serif;background:#f0f2f5;color:#1a1a2e}
+a{text-decoration:none;color:inherit}
+:root{--orange:#ff952b;--navy:#1a1a2e;--green:#38a169;--red:#e53e3e;--blue:#3182ce;--white:#fff;--border:#e2e8f0;--gray:#718096}
+
+/* Login */
+.login-wrap{display:flex;align-items:center;justify-content:center;min-height:100vh;background:linear-gradient(135deg,#1a1a2e,#2d3561)}
+.login-box{background:#fff;border-radius:14px;padding:40px;width:360px;box-shadow:0 20px 60px rgba(0,0,0,.3);text-align:center}
+.login-box .logo-icon{width:64px;height:64px;background:var(--orange);border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:900;color:#fff;margin:0 auto 16px}
+.login-box h2{font-size:22px;font-weight:800;color:var(--navy);margin-bottom:6px}
+.login-box p{font-size:13px;color:var(--gray);margin-bottom:24px}
+.login-box input{width:100%;border:2px solid var(--border);border-radius:8px;padding:12px 14px;font-size:15px;outline:none;transition:border-color .2s;margin-bottom:12px}
+.login-box input:focus{border-color:var(--orange)}
+.login-box button{width:100%;background:var(--orange);color:#fff;border:none;border-radius:8px;padding:13px;font-size:15px;font-weight:700;cursor:pointer;transition:background .2s}
+.login-box button:hover{background:#e07a10}
+.login-error{color:var(--red);font-size:13px;margin-top:8px}
+
+/* Layout */
+.admin-wrap{display:flex;min-height:100vh}
+.sidebar{width:230px;background:var(--navy);flex-shrink:0;display:flex;flex-direction:column}
+.sidebar-logo{padding:20px 20px 16px;border-bottom:1px solid rgba(255,255,255,.1)}
+.sidebar-logo .name{font-size:18px;font-weight:900;color:#fff}
+.sidebar-logo .sub{font-size:11px;color:rgba(255,255,255,.4);text-transform:uppercase;letter-spacing:1px}
+.sidebar-logo .badge{font-size:10px;background:var(--orange);color:#fff;padding:2px 8px;border-radius:10px;margin-top:6px;display:inline-block}
+.sidebar-nav{flex:1;padding:12px 0}
+.nav-section{font-size:10px;color:rgba(255,255,255,.3);text-transform:uppercase;letter-spacing:1.5px;padding:14px 20px 6px}
+.nav-link{display:flex;align-items:center;gap:10px;padding:11px 20px;font-size:14px;color:rgba(255,255,255,.7);transition:all .15s;border-left:3px solid transparent}
+.nav-link:hover,.nav-link.active{background:rgba(255,255,255,.08);color:#fff;border-left-color:var(--orange)}
+.nav-link .icon{font-size:16px;width:20px;flex-shrink:0}
+.sidebar-footer{padding:16px 20px;border-top:1px solid rgba(255,255,255,.1)}
+.sidebar-footer a{font-size:12px;color:rgba(255,255,255,.4);display:flex;align-items:center;gap:8px}
+.sidebar-footer a:hover{color:#fff}
+.main{flex:1;overflow:auto}
+.topbar{background:#fff;border-bottom:1px solid var(--border);padding:0 28px;height:58px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100}
+.topbar h1{font-size:18px;font-weight:800;color:var(--navy)}
+.topbar-right{display:flex;align-items:center;gap:16px}
+.visit-btn{background:var(--orange);color:#fff;border:none;border-radius:7px;padding:7px 14px;font-size:13px;font-weight:700;cursor:pointer}
+.visit-btn:hover{background:#e07a10}
+.content{padding:24px 28px}
+
+/* Metric cards */
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:24px}
+.metric-card{background:#fff;border-radius:10px;padding:20px;box-shadow:0 1px 4px rgba(0,0,0,.06);border-left:4px solid var(--orange)}
+.metric-card.green{border-left-color:var(--green)}
+.metric-card.blue{border-left-color:var(--blue)}
+.metric-card.red{border-left-color:var(--red)}
+.metric-label{font-size:12px;color:var(--gray);text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px}
+.metric-val{font-size:28px;font-weight:900;color:var(--navy)}
+.metric-sub{font-size:12px;color:var(--gray);margin-top:4px}
+
+/* Charts row */
+.charts-row{display:grid;grid-template-columns:2fr 1fr;gap:16px;margin-bottom:24px}
+.chart-box{background:#fff;border-radius:10px;padding:20px;box-shadow:0 1px 4px rgba(0,0,0,.06)}
+.chart-box h3{font-size:14px;font-weight:700;color:var(--navy);margin-bottom:16px;padding-bottom:10px;border-bottom:1px solid var(--border)}
+
+/* Tables */
+.table-box{background:#fff;border-radius:10px;box-shadow:0 1px 4px rgba(0,0,0,.06);overflow:hidden;margin-bottom:20px}
+.table-box h3{font-size:14px;font-weight:700;color:var(--navy);padding:16px 20px;border-bottom:1px solid var(--border)}
+table{width:100%;border-collapse:collapse}
+th{background:#f8f9fa;padding:10px 16px;text-align:left;font-size:12px;font-weight:700;color:var(--gray);text-transform:uppercase;letter-spacing:.5px;border-bottom:1px solid var(--border)}
+td{padding:12px 16px;font-size:13px;border-bottom:1px solid #f5f5f5;vertical-align:middle}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:#fafafa}
+.status-pill{display:inline-block;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:700}
+.sp-pending  {background:#fff3cd;color:#856404}
+.sp-confirmed{background:#d1ecf1;color:#0c5460}
+.sp-shipped  {background:#d4edda;color:#155724}
+.sp-delivered{background:#d4edda;color:#155724}
+.sp-cancelled{background:#f8d7da;color:#721c24}
+.view-link{color:var(--orange);font-size:12px;font-weight:600}
+.view-link:hover{text-decoration:underline}
+
+/* Stats */
+.day-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:20px}
+.day-bar input{border:2px solid var(--border);border-radius:8px;padding:8px 12px;font-size:14px;outline:none}
+.day-bar button{background:#fff;border:2px solid var(--border);border-radius:8px;padding:8px 14px;font-size:13px;font-weight:700;cursor:pointer;color:var(--navy)}
+.day-bar button:hover{border-color:var(--orange);color:var(--orange)}
+.metrics.five{grid-template-columns:repeat(5,1fr)}
+.journey{padding:14px 20px;border-bottom:1px solid #f0f0f0}
+.journey:last-child{border-bottom:none}
+.journey-head{display:flex;gap:10px;flex-wrap:wrap;align-items:center;font-size:13px;margin-bottom:8px}
+.journey-head b{color:var(--navy)}
+.chip{display:inline-block;font-size:11px;font-weight:700;padding:2px 8px;border-radius:10px;background:#f0f2f5;color:#4a5568}
+.chip.cart{background:#fff3cd;color:#856404}
+.chip.order{background:#d4edda;color:#155724}
+.steps{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:12px;color:#4a5568}
+.step{background:#f8f9fa;border:1px solid var(--border);border-radius:6px;padding:3px 8px}
+.step.product{border-color:#ffd8b0;background:#fff7ef}
+.step.cart{border-color:#ffe08a;background:#fff9e0}
+.step.order{border-color:#9ae6b4;background:#f0fff4;font-weight:700}
+.step time{color:#a0aec0;margin-right:4px}
+.arrow{color:#cbd5e0}
+.note{font-size:12px;color:var(--gray);margin-top:8px}
+@media(max-width:900px){.metrics.five{grid-template-columns:repeat(2,1fr)}.charts-row{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div class="login-wrap" id="login-screen">
+  <div class="login-box">
+    <div class="logo-icon">GP</div>
+    <h2>Геопласт Админ</h2>
+    <p>Въведете паролата за достъп</p>
+    <input type="password" id="admin-pass" placeholder="Парола..." onkeydown="if(event.key==='Enter')doLogin()">
+    <button onclick="doLogin()">Влез →</button>
+    <div class="login-error" id="login-err"></div>
+  </div>
+</div>
+
+<!-- ADMIN PANEL -->
+<div class="admin-wrap" id="admin-panel" style="display:none">
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <div class="name">Геопласт</div>
+      <div class="sub">Администрация</div>
+      <div class="badge">🔧 Admin</div>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-section">Главно</div>
+      <a href="/admin/" class="nav-link"><span class="icon">📊</span> Табло</a>
+      <div class="nav-section">Магазин</div>
+      <a href="/admin/orders.html" class="nav-link"><span class="icon">📦</span> Поръчки</a>
+      <a href="/admin/products.html" class="nav-link"><span class="icon">🔩</span> Продукти</a>
+      <a href="/admin/stats.html" class="nav-link active"><span class="icon">📈</span> Статистика</a>
+      <div class="nav-section">Настройки</div>
+      <a href="/admin/settings.html" class="nav-link"><span class="icon">⚙️</span> Настройки</a>
+      <a href="/admin/inquiries.html" class="nav-link"><span class="icon">📬</span> Запитвания</a>
+      <a href="/admin/subscribers.html" class="nav-link"><span class="icon">✉️</span> Абонати</a>
+    </nav>
+    <div class="sidebar-footer">
+      <a href="/" target="_blank">🌐 Виж магазина</a>
+      <a href="#" onclick="doLogout()" style="margin-top:10px">🚪 Изход</a>
+    </div>
+  </aside>
+
+  <div class="main">
+    <div class="topbar">
+      <h1 id="page-title">📈 Статистика</h1>
+      <div class="topbar-right">
+        <span style="font-size:13px;color:var(--gray)" id="topbar-date"></span>
+        <button class="visit-btn" onclick="window.open('/', '_blank')">🌐 Виж магазина</button>
+      </div>
+    </div>
+
+    <div class="content">
+      <div class="day-bar">
+        <input type="date" id="day-input" onchange="loadStats(this.value)">
+        <button onclick="setDay(0)">Днес</button>
+        <button onclick="setDay(-1)">Вчера</button>
+        <span style="font-size:13px;color:var(--gray)" id="day-label"></span>
+      </div>
+
+      <div class="metrics five">
+        <div class="metric-card"><div class="metric-label">Посетители</div><div class="metric-val" id="m-visitors">—</div><div class="metric-sub">различни устройства</div></div>
+        <div class="metric-card blue"><div class="metric-label">Отворени страници</div><div class="metric-val" id="m-views">—</div><div class="metric-sub">общо</div></div>
+        <div class="metric-card"><div class="metric-label">Разгледани продукти</div><div class="metric-val" id="m-pviews">—</div><div class="metric-sub">прегледа</div></div>
+        <div class="metric-card red"><div class="metric-label">Добавяния в количка</div><div class="metric-val" id="m-cart">—</div><div class="metric-sub">пъти</div></div>
+        <div class="metric-card green"><div class="metric-label">Поръчки</div><div class="metric-val" id="m-orders">—</div><div class="metric-sub">от сайта</div></div>
+      </div>
+
+      <div class="charts-row">
+        <div class="chart-box">
+          <h3>👥 Посетители по дни (последните 30 дни)</h3>
+          <canvas id="visits-chart" height="140"></canvas>
+        </div>
+        <div class="chart-box">
+          <h3>🌍 Откъде идват</h3>
+          <table><tbody id="sources-table"></tbody></table>
+          <h3 style="margin-top:18px">📱 Устройства</h3>
+          <table><tbody id="devices-table"></tbody></table>
+        </div>
+      </div>
+
+      <div class="table-box">
+        <h3>🔩 Кои продукти са гледани</h3>
+        <table>
+          <thead><tr><th>Продукт</th><th>Прегледи</th><th>Различни посетители</th><th>Добавен в количка</th></tr></thead>
+          <tbody id="products-table"></tbody>
+        </table>
+      </div>
+
+      <div class="table-box">
+        <h3 id="journeys-title">🧭 Кой какво е гледал</h3>
+        <div id="journeys"></div>
+      </div>
+      <div class="note">Статистиката е анонимна: не се пазят IP адреси и не се ползват бисквитки. Един посетител е едно устройство за деня, а номерата се сменят всеки ден. Влизанията от админа не се броят.</div>
+    </div>
+  </div>
+</div>
+
+<script>
+const TZ = 'Europe/Sofia';
+const PAGE_NAMES = {
+  '/': 'Начало', '/index.html': 'Начало', '/cart.html': 'Количка', '/checkout.html': 'Завършване на поръчка',
+  '/contact.html': 'Контакти', '/individual-order.html': 'Индивидуална поръчка', '/za-nas.html': 'За нас',
+  '/dostavki.html': 'Доставки', '/sertifikati.html': 'Сертификати', '/track.html': 'Проследяване',
+  '/uslovia.html': 'Условия', '/gdpr.html': 'Поверителност'
+};
+let visitsChart;
+
+function esc(s) { return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function hm(ts) { return new Date(ts).toLocaleTimeString('bg-BG', { hour:'2-digit', minute:'2-digit', timeZone: TZ }); }
+function todayStr(offset = 0) { return new Date(Date.now() + offset * 86400000).toLocaleDateString('sv-SE', { timeZone: TZ }); }
+
+async function doLogin() {
+  const res = await fetch('/api/admin/login', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ password: document.getElementById('admin-pass').value }) });
+  if (res.ok) { showPanel(); } else { document.getElementById('login-err').textContent = 'Грешна парола'; }
+}
+async function doLogout() { await fetch('/api/admin/logout', { method:'POST' }); location.reload(); }
+async function checkAuth() {
+  const data = await (await fetch('/api/admin/check')).json();
+  if (data.isAdmin) showPanel();
+}
+function showPanel() {
+  document.getElementById('login-screen').style.display = 'none';
+  document.getElementById('admin-panel').style.display = 'flex';
+  document.getElementById('topbar-date').textContent = new Date().toLocaleDateString('bg-BG', { weekday:'long', year:'numeric', month:'long', day:'numeric', timeZone: TZ });
+  setDay(0);
+}
+function setDay(offset) {
+  const d = todayStr(offset);
+  document.getElementById('day-input').value = d;
+  loadStats(d);
+}
+
+function stepHtml(s) {
+  const t = `<time>${hm(s.ts)}</time>`;
+  if (s.event === 'order') return `<span class="step order">${t}✅ Направи поръчка</span>`;
+  if (s.event === 'add_to_cart') return `<span class="step cart">${t}🛒 Добави в количката: ${esc(s.product_name || 'продукт')}</span>`;
+  if (s.product_id) return `<span class="step product">${t}👁 ${esc(s.product_name || 'Изтрит продукт')}</span>`;
+  return `<span class="step">${t}${esc(PAGE_NAMES[s.path] || s.path || 'Страница')}</span>`;
+}
+
+async function loadStats(day) {
+  const res = await fetch('/api/stats?days=30&day=' + encodeURIComponent(day));
+  if (!res.ok) return;
+  const d = await res.json();
+  const label = new Date(d.day + 'T12:00:00').toLocaleDateString('bg-BG', { weekday:'long', day:'numeric', month:'long', year:'numeric' });
+  document.getElementById('day-label').textContent = label;
+
+  const today = (d.daily || []).find(r => r.day === d.day) || {};
+  document.getElementById('m-visitors').textContent = today.visitors || 0;
+  document.getElementById('m-views').textContent = today.views || 0;
+  document.getElementById('m-pviews').textContent = today.product_views || 0;
+  document.getElementById('m-cart').textContent = today.add_to_cart || 0;
+  document.getElementById('m-orders').textContent = today.orders || 0;
+
+  const byDay = Object.fromEntries((d.daily || []).map(r => [r.day, r]));
+  const labels = [], visitors = [], views = [];
+  for (let i = 29; i >= 0; i--) {
+    const k = todayStr(-i);
+    labels.push(new Date(k + 'T12:00:00').toLocaleDateString('bg-BG', { day:'2-digit', month:'short' }));
+    visitors.push(byDay[k]?.visitors || 0);
+    views.push(byDay[k]?.views || 0);
+  }
+  if (visitsChart) visitsChart.destroy();
+  visitsChart = new Chart(document.getElementById('visits-chart'), {
+    type: 'bar',
+    data: { labels, datasets: [
+      { label: 'Посетители', data: visitors, backgroundColor: '#ff952b', borderRadius: 4 },
+      { label: 'Отворени страници', data: views, backgroundColor: 'rgba(49,130,206,.25)', borderRadius: 4 }
+    ] },
+    options: { responsive: true, plugins: { legend: { position: 'bottom' } }, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } }
+  });
+
+  const empty = (cols, msg) => `<tr><td colspan="${cols}" style="text-align:center;color:#999;padding:16px">${msg}</td></tr>`;
+  document.getElementById('sources-table').innerHTML = (d.sources || []).length
+    ? d.sources.map(s => `<tr><td>${esc(s.source)}</td><td style="text-align:right;font-weight:700">${s.visitors}</td></tr>`).join('')
+    : empty(2, 'Няма данни');
+  document.getElementById('devices-table').innerHTML = (d.devices || []).length
+    ? d.devices.map(s => `<tr><td>${esc(s.device || '—')}</td><td style="text-align:right;font-weight:700">${s.visitors}</td></tr>`).join('')
+    : empty(2, 'Няма данни');
+
+  document.getElementById('products-table').innerHTML = (d.products || []).length
+    ? d.products.map(p => `<tr>
+        <td>${p.product_id ? `<a href="/product.html?id=${p.product_id}" target="_blank" style="color:var(--navy);font-weight:600">${esc(p.name)}</a>` : esc(p.name)}</td>
+        <td style="font-weight:700">${p.views || 0}</td><td>${p.visitors || 0}</td>
+        <td>${p.add_to_cart ? `<span class="chip cart">🛒 ${p.add_to_cart}</span>` : '—'}</td></tr>`).join('')
+    : empty(4, 'Няма разгледани продукти за този ден');
+
+  document.getElementById('journeys-title').textContent = `🧭 Кой какво е гледал (${d.total_visitors || 0} посетители)`;
+  document.getElementById('journeys').innerHTML = (d.visitors || []).length
+    ? d.visitors.map(v => {
+        const carts = v.steps.filter(s => s.event === 'add_to_cart').length;
+        const ordered = v.steps.some(s => s.event === 'order');
+        return `<div class="journey">
+          <div class="journey-head"><b>${esc(v.label)}</b>
+            <span class="chip">${hm(v.first)}${v.first !== v.last ? ' – ' + hm(v.last) : ''}</span>
+            <span class="chip">${esc(v.source || 'Директно')}</span>
+            <span class="chip">${esc(v.device || '')}</span>
+            ${carts ? `<span class="chip cart">🛒 количка</span>` : ''}${ordered ? `<span class="chip order">✅ поръчка</span>` : ''}
+          </div>
+          <div class="steps">${v.steps.map(stepHtml).join('<span class="arrow">→</span>')}</div>
+        </div>`;
+      }).join('')
+    : '<div style="text-align:center;color:#999;padding:24px">Няма посещения за този ден</div>';
+}
+
+document.addEventListener('DOMContentLoaded', checkAuth);
+</script>
+</body>
+</html>

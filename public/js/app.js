@@ -1,3 +1,25 @@
+// ── Sale ("акция") ────────────────────────────────────────────────────────────
+// sale_percent lowers the product and all its sizes by that percent (prices in the DB stay the original)
+function salePct(p) { const s = parseFloat(p && p.sale_percent) || 0; return s > 0 && s < 100 ? s : 0; }
+function salePrice(price, pct) { return pct ? Math.round(price * (100 - pct)) / 100 : price; }
+
+// ── Visitor statistics (anonymous, no cookies) ───────────────────────────────
+let _lastCartTrack = {};
+function trackEvent(event, productId) {
+  try {
+    const body = { event, path: location.pathname, product_id: productId || null };
+    if (event === 'view') {
+      const ref = document.referrer;
+      if (ref && !ref.startsWith(location.origin)) body.ref = ref;
+      const utm = new URLSearchParams(location.search).get('utm_source') || (new URLSearchParams(location.search).get('fbclid') ? 'facebook' : '');
+      if (utm) body.utm = utm;
+    }
+    const data = JSON.stringify(body);
+    if (navigator.sendBeacon) navigator.sendBeacon('/api/track', new Blob([data], { type: 'application/json' }));
+    else fetch('/api/track', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: data, keepalive: true });
+  } catch (e) {}
+}
+
 // ── Cart ─────────────────────────────────────────────────────────────────────
 const Cart = {
   key: 'geoplast_cart',
@@ -10,14 +32,18 @@ const Cart = {
     const items = this.get();
     const cartKey = `${product.id}-${variation ? variation.id : 0}`;
     const ex = items.find(i => i.cart_key === cartKey);
-    if (ex) ex.qty += 1;
+    const price = salePrice(product.price + (variation ? (variation.price_modifier || 0) : 0), salePct(product));
+    if (ex) { ex.qty += 1; ex.price = price; }
     else {
       const name = variation ? `${product.name} — ${variation.name}` : product.name;
-      const price = product.price + (variation ? (variation.price_modifier || 0) : 0);
       items.push({ id: product.id, cart_key: cartKey, variation_id: variation?.id || null,
         variation_name: variation?.name || null, name, price, image: product.image, code: product.code, qty: 1 });
     }
     this.save(items);
+    if (!_lastCartTrack[product.id] || Date.now() - _lastCartTrack[product.id] > 3000) {
+      _lastCartTrack[product.id] = Date.now();
+      trackEvent('add_to_cart', product.id);
+    }
     const label = variation ? `${product.name} (${variation.name})` : product.name;
     showToast(`✅ "${label.slice(0, 45)}" добавен в количката`, 'success');
   },
@@ -82,8 +108,11 @@ function showToast(msg, type = 'success') {
 
 // ── Product rendering ─────────────────────────────────────────────────────────
 function productCard(p) {
-  const badge = p.old_price ? `<div class="product-badge">-${Math.round((1 - p.price/p.old_price)*100)}%</div>` : '';
-  const oldP  = p.old_price ? `<span class="price-old">${p.old_price.toFixed(2)} €</span>` : '';
+  const pct = salePct(p);
+  const badge = pct ? `<div class="product-badge">АКЦИЯ -${pct}%</div>`
+    : p.old_price ? `<div class="product-badge">-${Math.round((1 - p.price/p.old_price)*100)}%</div>` : '';
+  const oldP  = pct ? `<span class="price-old" id="varold-${p.id}">${p.price.toFixed(2)} €</span>`
+    : p.old_price ? `<span class="price-old">${p.old_price.toFixed(2)} €</span>` : '';
   const imgEl = p.image
     ? `<img src="${p.image}" alt="${esc(p.name)}" loading="lazy" style="cursor:pointer" onclick="location.href='/product.html?id=${p.id}'">`
     : `<span onclick="location.href='/product.html?id=${p.id}'" style="cursor:pointer;font-size:52px">${getCatEmoji(p.category)}</span>`;
@@ -107,7 +136,7 @@ function productCard(p) {
         <div class="product-code">${p.code ? `Код: ${esc(p.code)}` : ''}</div>
         <div class="product-unit-note">${p.unit === 'бр.' ? 'Цена за брой · с ДДС' : 'Цена за кашон · с ДДС'}</div>
         <div class="product-price">
-          <span class="price-new" id="varprice-${p.id}" data-base="${p.price}">${p.price.toFixed(2)} €</span>
+          <span class="price-new" id="varprice-${p.id}" data-base="${p.price}" data-sale="${pct}">${salePrice(p.price, pct).toFixed(2)} €</span>
           ${oldP}
         </div>
         ${varPicker}
@@ -203,8 +232,11 @@ async function addToCart(id, hasVars) {
           if (priceEl && opt.value) {
             const mod = parseFloat(opt.dataset.priceModifier || 0);
             const basePrice = parseFloat(priceEl.dataset.base);
+            const pct = parseFloat(priceEl.dataset.sale) || 0;
             const finalPrice = basePrice + mod;
-            priceEl.textContent = finalPrice.toFixed(2) + ' €';
+            priceEl.textContent = salePrice(finalPrice, pct).toFixed(2) + ' €';
+            const oldEl = document.getElementById(`varold-${id}`);
+            if (oldEl) oldEl.textContent = finalPrice.toFixed(2) + ' €';
           }
         });
       }
@@ -362,4 +394,6 @@ document.addEventListener('DOMContentLoaded', () => {
   }
   initFadeIn();
   initMobileCats();
+  const pid = location.pathname === '/product.html' ? new URLSearchParams(location.search).get('id') : null;
+  trackEvent('view', pid);
 });
